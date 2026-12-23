@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ApplicationInfo(BaseModel):
@@ -9,6 +9,8 @@ class ApplicationInfo(BaseModel):
 
 class ReadinessCheck(BaseModel):
     application: str = "healthy"
+    database: str = "healthy"
+    schema_status: str = Field(default="current", serialization_alias="schema")
 
 
 class ReadinessResponse(BaseModel):

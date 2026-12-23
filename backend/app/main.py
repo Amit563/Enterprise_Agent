@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.system import router as system_router
@@ -16,8 +17,13 @@ from app.core.exceptions import (
     unhandled_exception_handler,
 )
 from app.core.logging import configure_logging, get_logger
+from app.db.engine import create_database
+from app.db.health import DatabaseReadinessError, verify_database_readiness
+from app.db.session import create_session_factory
 from app.middleware.request_id import RequestIdMiddleware
 from app.schemas.system import ApplicationInfo, ReadinessCheck, ReadinessResponse
+
+# ruff: noqa: E501
 
 logger = get_logger(__name__)
 
@@ -44,6 +50,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = active_settings
+    database = create_database(active_settings)
+    app.state.database = database
+    app.state.session_factory = create_session_factory(database)
 
     app.add_middleware(
         CORSMiddleware,
@@ -71,7 +80,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "healthy"}
 
     @app.get("/health/ready", response_model=ReadinessResponse, tags=["health"])
-    async def readiness(_: Request) -> ReadinessResponse:
+    def readiness(request: Request) -> ReadinessResponse | JSONResponse:
+        try:
+            verify_database_readiness(request.app.state.database)
+        except DatabaseReadinessError:
+            return JSONResponse(
+                status_code=503,
+                content={
+                    "status": "not_ready",
+                    "checks": {"application": "healthy", "database": "unavailable", "schema": "unknown"},
+                    "request_id": getattr(request.state, "request_id", None),
+                },
+            )
         return ReadinessResponse(checks=ReadinessCheck())
 
     app.include_router(system_router, prefix=active_settings.api_prefix)

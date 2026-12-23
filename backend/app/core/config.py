@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
+from urllib.parse import unquote
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +33,11 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
+    storage_root: Path = Path("local_storage")
+    database_url: str = "sqlite:///./local_storage/database/company_ai.db"
+    database_busy_timeout_ms: int = Field(default=5000, ge=100, le=60000)
+    database_wal_enabled: bool = True
+
     @field_validator("api_host")
     @classmethod
     def validate_loopback_host(cls, value: str) -> str:
@@ -56,6 +63,53 @@ class Settings(BaseSettings):
             if not origin.startswith(("http://localhost:", "http://127.0.0.1:")):
                 raise ValueError("CORS origins must be local frontend origins.")
         return values
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: str) -> str:
+        if value == "sqlite:///:memory:":
+            return value
+        if not value.startswith("sqlite:///"):
+            raise ValueError("DATABASE_URL must use a local SQLite URL.")
+        database_path = unquote(value.removeprefix("sqlite:///"))
+        if not database_path or database_path in {".", "/"}:
+            raise ValueError("DATABASE_URL must identify a database file.")
+        return value
+
+    @property
+    def project_root(self) -> Path:
+        return Path(__file__).resolve().parents[3]
+
+    @property
+    def resolved_storage_root(self) -> Path:
+        root = self.storage_root
+        return (root if root.is_absolute() else self.project_root / root).resolve()
+
+    @property
+    def database_path(self) -> Path | None:
+        if self.database_url == "sqlite:///:memory:":
+            return None
+        raw_path = Path(unquote(self.database_url.removeprefix("sqlite:///")))
+        database_path = (
+            raw_path if raw_path.is_absolute() else self.project_root / raw_path
+        ).resolve()
+        try:
+            database_path.relative_to(self.resolved_storage_root)
+        except ValueError as error:
+            raise ValueError("DATABASE_URL must point inside STORAGE_ROOT.") from error
+        return database_path
+
+    @property
+    def resolved_database_url(self) -> str:
+        database_path = self.database_path
+        if database_path is None:
+            return self.database_url
+        return f"sqlite:///{database_path.as_posix()}"
+
+    def ensure_storage_directories(self) -> None:
+        self.resolved_storage_root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        for directory in ("database", "documents", "datasets", "backups"):
+            (self.resolved_storage_root / directory).mkdir(mode=0o700, exist_ok=True)
 
 
 @lru_cache

@@ -3,6 +3,9 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
+from app.main import create_app
+
 
 def test_application_initializes(client: TestClient) -> None:
     assert client.app.title == "Company AI"
@@ -23,11 +26,38 @@ def test_liveness(client: TestClient) -> None:
     assert response.json() == {"status": "healthy"}
 
 
-def test_readiness_reports_only_implemented_check(client: TestClient) -> None:
+def test_readiness_reports_database_and_schema_checks(client: TestClient) -> None:
     response = client.get("/health/ready")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ready", "checks": {"application": "healthy"}}
+    assert response.json() == {
+        "status": "ready",
+        "checks": {
+            "application": "healthy",
+            "database": "healthy",
+            "schema": "current",
+        },
+    }
+
+
+def test_readiness_returns_safe_503_when_schema_is_missing(tmp_path) -> None:
+    storage_root = tmp_path / "missing-schema-storage"
+    settings = Settings(
+        app_env="test",
+        log_level="WARNING",
+        storage_root=storage_root,
+        database_url=f"sqlite:///{(storage_root / 'database' / 'missing.db').as_posix()}",
+    )
+    with TestClient(create_app(settings)) as unavailable_client:
+        response = unavailable_client.get("/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["checks"] == {
+        "application": "healthy",
+        "database": "unavailable",
+        "schema": "unknown",
+    }
+    assert "missing.db" not in response.text
 
 
 def test_api_info(client: TestClient) -> None:

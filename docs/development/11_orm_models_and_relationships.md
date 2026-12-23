@@ -1,0 +1,5 @@
+# ORM Models and Relationships
+
+The initial Alembic revision implements the approved 15 tables: users, departments, employees, employee_salaries, leave_types, leave_balances, leave_requests, it_tickets, notifications, documents, document_chunks, chat_sessions, chat_messages, audit_logs, and idempotency_records.
+
+Roles are fixed to `EMPLOYEE`, `MANAGER`, `HR`, and `ADMIN`. Users are seeded inactive and have no password hashes. Salary uses integer cents and is separate from employee records. Foreign keys, unique constraints, business-status checks, date checks, non-negative money/balance checks, UUID-style keys, indexes, timestamps, and optimistic version columns are included. Circular manager relationships remain an application/dataset validation concern; SQLite cannot express recursive-cycle prevention as a simple table constraint.
