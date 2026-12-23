@@ -1,0 +1,1 @@
+"""Company AI backend application package."""

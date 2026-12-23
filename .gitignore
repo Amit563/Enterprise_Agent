@@ -1,0 +1,38 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python caches and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local application/runtime data
+.env
+.env.*
+!.env.example
+storage/
+models/
+uploads/
+logs/
+backups/
+local_storage/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend dependencies/build output
+node_modules/
+dist/
+
+# IDE and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
