@@ -49,7 +49,25 @@ def test_sqlite_connection_enables_foreign_keys_and_wal(tmp_path: Path) -> None:
 
 
 def test_generator_is_deterministic() -> None:
-    assert generate_bundle(DatasetConfig()) == generate_bundle(DatasetConfig())
+    bundle = generate_bundle(DatasetConfig())
+
+    assert bundle == generate_bundle(DatasetConfig())
+    intents = bundle["intent_samples"]
+    sample_ids_by_split = {
+        split: {item["sample_id"] for item in intents if item["split"] == split}
+        for split in ("train", "validation", "test")
+    }
+    scenario_ids_by_split = {
+        split: {item["scenario_id"] for item in intents if item["split"] == split}
+        for split in ("train", "validation", "test")
+    }
+
+    assert sample_ids_by_split["train"].isdisjoint(sample_ids_by_split["validation"])
+    assert sample_ids_by_split["train"].isdisjoint(sample_ids_by_split["test"])
+    assert sample_ids_by_split["validation"].isdisjoint(sample_ids_by_split["test"])
+    assert scenario_ids_by_split["train"].isdisjoint(scenario_ids_by_split["validation"])
+    assert scenario_ids_by_split["train"].isdisjoint(scenario_ids_by_split["test"])
+    assert scenario_ids_by_split["validation"].isdisjoint(scenario_ids_by_split["test"])
 
 
 def test_seed_validate_backup_and_restore(settings: Settings) -> None:

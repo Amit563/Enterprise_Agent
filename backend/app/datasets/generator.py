@@ -127,7 +127,7 @@ def generate_bundle(config: DatasetConfig) -> dict[str, object]:
     for index in range(config.intent_samples):
         intent = INTENTS[index % len(INTENTS)]
         split = "train" if index % 20 < 14 else "validation" if index % 20 < 17 else "test"
-        intents.append({"sample_id": f"INT-{index + 1:03d}", "query": f"Synthetic {intent.replace('_', ' ')} request scenario {index // 10 + 1}.", "intent_label": intent, "split": split, "scenario_id": f"SCN-{index // 10 + 1:03d}"})
+        intents.append({"sample_id": f"INT-{index + 1:03d}", "query": f"Synthetic {intent.replace('_', ' ')} request scenario {index // 10 + 1}.", "intent_label": intent, "split": split, "scenario_id": f"{split.upper()}-SCN-{index // 10 + 1:03d}"})
     evaluations = {
         "rag_golden.json": [{"question": "What is the annual leave policy?", "expected_answer": "Leave is requested in advance.", "expected_source_document": "HR-ANNUAL-LEAVE", "expected_supporting_section": "1", "required_access_level": "INTERNAL", "answerable": True}],
         "agent_golden.json": [{"user_request": "Show my leave balance", "expected_intent": "leave_balance", "expected_agent": "HR", "expected_tool": "get_leave_balance", "expected_tool_arguments": {}, "required_permissions": ["leave.read.self"], "expected_outcome": "success"}],
