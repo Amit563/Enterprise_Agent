@@ -7,13 +7,14 @@
 - Mutable rows have `created_at`, `updated_at`, and meaningful `version` optimistic-lock fields. Audit/security/execution rows are append-only.
 - Back up using SQLite online backup API after pausing writes or a consistent checkpoint. Restore SQLite first; rebuild/validate Chroma from published chunks and manifest.
 
-## POC core: 15 essential tables
+## POC core: 16 essential tables
 
-The initial implementation deliberately starts with the 15 tables below. This resolves the conflict between the earlier comprehensive schema list and the lightweight POC requirement. Authorization is not weakened: roles map to a versioned, code-defined permission registry in the initial POC, while all record predicates remain service-enforced. The deferred tables are extension points, not Phase 2 prerequisites.
+Phase 3 established 15 essential tables. On December 24, 2026, the approved Phase 4 extension added the sixteenth table, `auth_sessions`, through Alembic revision `c4f9d7e2a1b0`. Authorization is not weakened: roles map to a versioned, code-defined permission registry while all record predicates remain service-enforced. Deferred tables remain extension points.
 
 | Table | Columns | Constraints, indexes, access, retention |
 |---|---|---|
 | `users` | `id UUID PK`, username, password_hash, `role_code`, is_active, token_version, timestamps | unique username; `role_code` is a validated fixed POC enum (`EMPLOYEE`, `MANAGER`, `HR`, `ADMIN`) mapped to a versioned code-defined permission registry; password hash never exposed; role changes audited |
+| `auth_sessions` | credential-row ID, stable logical `session_id`, `family_id`, user FK, SHA-256 refresh-token hash, parent/replacement links, rolling/absolute expiry, revocation/use/version/source-fingerprint metadata, timestamps | raw refresh tokens are never persisted; unique hash; user/family status indexes; rotated credential rows remain through absolute family expiry for reuse detection; a replacement uses the same logical session ID |
 | `departments` | ID, code, name, manager_employee_id FK, active, timestamps | unique code/name; HR manages |
 | `employees` | ID, user_id FK nullable, employee_number, department_id, manager_id self-FK, name/email/title/status/dates/version | unique employee number/email/user; indexes department/manager/status; self/team/HR scopes |
 | `employee_salaries` | ID, employee_id FK, amount_cents, currency, effective dates, is_current | amount/date checks; unique employee/effective start; own or explicit salary permission; restricted logs |
@@ -38,6 +39,8 @@ Add only when a demonstrated requirement needs them: `roles`, `user_roles`, `per
 ```mermaid
 erDiagram
  USERS o|--o| EMPLOYEES : maps
+ USERS ||--o{ AUTH_SESSIONS : authenticates
+ AUTH_SESSIONS o|--o| AUTH_SESSIONS : rotates
  DEPARTMENTS ||--o{ EMPLOYEES : contains
  EMPLOYEES o|--o{ EMPLOYEES : manages
  EMPLOYEES ||--o{ EMPLOYEE_SALARIES : has

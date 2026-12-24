@@ -29,3 +29,9 @@
 
 ## ADR-010: Small seed before evaluation-scale data
 **Decision:** begin with 30 employees, 14 policy documents, 80 leave records, 120 tickets and compact golden/security samples. **Why:** quick validation and low resource use. **Consequence:** larger targets are generated only for later evaluation/load evidence.
+
+## ADR-011: Sixteenth table for durable secure sessions
+**Decision:** add `auth_sessions` in migration `c4f9d7e2a1b0`; retain fixed code-defined role permissions rather than adding runtime RBAC tables. **Why:** secure opaque refresh-token storage, rotation, replay detection, revocation, stable logical logout, and absolute session lifetime cannot be safely implemented with the existing 15 tables. **Consequence:** the approved application-table count is 16; native account activation remains a separate explicit local operation.
+
+## ADR-012: Process-local authentication throttling for localhost POC
+**Decision:** use bounded in-memory account/source login throttles and a two-slot Argon2 semaphore. **Why:** this single-process localhost POC must constrain credential-stuffing and Argon2 resource pressure without introducing Redis or an external service. **Consequence:** throttle state resets on restart and is not presented as distributed/persistent lockout.

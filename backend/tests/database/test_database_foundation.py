@@ -18,7 +18,10 @@ from app.db.operations import (
 
 
 def test_database_settings_resolve_relative_path() -> None:
-    settings = Settings(storage_root="local_storage", database_url="sqlite:///./local_storage/database/company_ai.db")
+    settings = Settings(
+        storage_root="local_storage",
+        database_url="sqlite:///./local_storage/database/company_ai.db",
+    )
 
     assert settings.database_path is not None
     assert settings.database_path.name == "company_ai.db"
@@ -26,7 +29,9 @@ def test_database_settings_resolve_relative_path() -> None:
 
 
 def test_database_settings_reject_outside_storage() -> None:
-    settings = Settings(storage_root="local_storage", database_url="sqlite:///./outside/company_ai.db")
+    settings = Settings(
+        storage_root="local_storage", database_url="sqlite:///./outside/company_ai.db"
+    )
 
     with pytest.raises(ValueError, match="inside STORAGE_ROOT"):
         _ = settings.database_path
@@ -82,11 +87,17 @@ def test_seed_validate_backup_and_restore(settings: Settings) -> None:
         seed_database(settings)
 
 
-def test_schema_has_exactly_fifteen_application_tables(settings: Settings) -> None:
+def test_schema_has_exactly_sixteen_application_tables(settings: Settings) -> None:
     database = create_database(settings)
     try:
         names = set(inspect(database.engine).get_table_names()) - {"alembic_version"}
-        assert len(names) == 15
-        assert {"users", "employees", "employee_salaries", "idempotency_records"}.issubset(names)
+        assert len(names) == 16
+        assert {
+            "users",
+            "employees",
+            "employee_salaries",
+            "idempotency_records",
+            "auth_sessions",
+        }.issubset(names)
     finally:
         database.engine.dispose()

@@ -17,7 +17,7 @@ htmlcov/
 .env.*
 !.env.example
 storage/
-models/
+/models/
 uploads/
 logs/
 backups/
@@ -27,9 +27,21 @@ local_storage/
 *.sqlite
 *.sqlite3
 
+# Application source models are not runtime model artifacts.
+!backend/app/models/
+!backend/app/models/**
+backend/app/models/__pycache__/
+backend/app/models/**/*.py[cod]
+
 # Frontend dependencies/build output
 node_modules/
 dist/
+playwright-report/
+test-results/
+.playwright/
+**/playwright-report/
+**/test-results/
+**/.playwright/
 
 # IDE and OS files
 .vscode/

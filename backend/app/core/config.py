@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import unquote
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -37,6 +37,21 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./local_storage/database/company_ai.db"
     database_busy_timeout_ms: int = Field(default=5000, ge=100, le=60000)
     database_wal_enabled: bool = True
+
+    auth_enabled: bool = False
+    auth_jwt_secret: str | None = None
+    auth_jwt_algorithm: Literal["HS256"] = "HS256"
+    auth_jwt_issuer: str = "company-ai"
+    auth_jwt_audience: str = "company-ai-api"
+    auth_access_token_expire_minutes: int = Field(default=15, ge=5, le=60)
+    auth_refresh_token_expire_days: int = Field(default=7, ge=1, le=30)
+    auth_session_absolute_days: int = Field(default=7, ge=1, le=30)
+    auth_max_login_attempts: int = Field(default=5, ge=2, le=20)
+    auth_login_lockout_minutes: int = Field(default=15, ge=1, le=60)
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict"] = "lax"
+    auth_cookie_name: str = "company_ai_refresh"
+    auth_csrf_cookie_name: str = "company_ai_csrf"
 
     @field_validator("api_host")
     @classmethod
@@ -75,6 +90,17 @@ class Settings(BaseSettings):
         if not database_path or database_path in {".", "/"}:
             raise ValueError("DATABASE_URL must identify a database file.")
         return value
+
+    @model_validator(mode="after")
+    def validate_authentication_settings(self) -> Settings:
+        if self.auth_enabled:
+            if self.auth_jwt_secret is None or len(self.auth_jwt_secret.encode("utf-8")) < 32:
+                raise ValueError(
+                    "AUTH_JWT_SECRET must contain at least 256 bits when authentication is enabled."
+                )
+            if self.app_env == "production" and not self.auth_cookie_secure:
+                raise ValueError("AUTH_COOKIE_SECURE must be enabled in production.")
+        return self
 
     @property
     def project_root(self) -> Path:

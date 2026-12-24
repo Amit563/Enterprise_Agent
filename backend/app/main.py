@@ -3,13 +3,17 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.v1.auth import router as auth_router
 from app.api.v1.system import router as system_router
+from app.auth.dependencies import Principal, require_permission
+from app.auth.rate_limit import LoginRateLimiter
+from app.authorization.permissions import Permission
 from app.core.config import Settings, get_settings
 from app.core.exceptions import (
     http_exception_handler,
@@ -26,6 +30,7 @@ from app.schemas.system import ApplicationInfo, ReadinessCheck, ReadinessRespons
 # ruff: noqa: E501
 
 logger = get_logger(__name__)
+_TEST_PROTECTED_DEPENDENCY = Depends(require_permission(Permission.PROFILE_READ_SELF))
 
 
 @asynccontextmanager
@@ -53,13 +58,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     database = create_database(active_settings)
     app.state.database = database
     app.state.session_factory = create_session_factory(database)
+    app.state.login_rate_limiter = LoginRateLimiter(
+        max_attempts=active_settings.auth_max_login_attempts,
+        lockout_minutes=active_settings.auth_login_lockout_minutes,
+    )
 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=active_settings.cors_origins,
-        allow_credentials=False,
-        allow_methods=["GET", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID", "Authorization", "X-CSRF-Token"],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestIdMiddleware)
@@ -88,13 +97,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=503,
                 content={
                     "status": "not_ready",
-                    "checks": {"application": "healthy", "database": "unavailable", "schema": "unknown"},
+                    "checks": {
+                        "application": "healthy",
+                        "database": "unavailable",
+                        "schema": "unknown",
+                    },
                     "request_id": getattr(request.state, "request_id", None),
                 },
             )
         return ReadinessResponse(checks=ReadinessCheck())
 
     app.include_router(system_router, prefix=active_settings.api_prefix)
+    app.include_router(auth_router, prefix=active_settings.api_prefix)
+    if active_settings.app_env == "test":
+
+        @app.get("/api/v1/__test__/protected")
+        def protected_probe(
+            principal: Principal = _TEST_PROTECTED_DEPENDENCY,
+        ) -> dict[str, str]:
+            return {"user_id": principal.user_id, "role_code": principal.role_code}
+
     return app
 
 

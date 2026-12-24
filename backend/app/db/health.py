@@ -23,7 +23,7 @@ def verify_database_readiness(database: Database) -> None:
             if missing_tables or "alembic_version" not in table_names:
                 raise DatabaseReadinessError("Database schema is unavailable or incomplete.")
             revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-            if revision != "aa801eca268a":
+            if revision != "c4f9d7e2a1b0":
                 raise DatabaseReadinessError("Database schema is not at the required revision.")
     except SQLAlchemyError as error:
         raise DatabaseReadinessError("Database connectivity check failed.") from error

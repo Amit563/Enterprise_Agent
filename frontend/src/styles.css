@@ -63,6 +63,27 @@ input {
   color: #b8d9ff;
   font-size: 0.9rem;
 }
+.header-user {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  color: #b8d9ff;
+  font-size: 0.9rem;
+}
+.header-logout,
+.login-form button {
+  border: 0;
+  border-radius: 0.45rem;
+  background: #2b8cf7;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.55rem 0.8rem;
+}
+.header-logout {
+  background: transparent;
+  border: 1px solid #7cb8f5;
+}
 .landing {
   width: min(1100px, calc(100% - 2.5rem));
   margin: 0 auto;
@@ -95,6 +116,40 @@ h2 {
   font-size: clamp(1.08rem, 2.5vw, 1.35rem);
   line-height: 1.65;
   max-width: 650px;
+}
+.login-form {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+  max-width: 420px;
+  padding: 1.35rem;
+  background: #fff;
+  border: 1px solid #d9e3ef;
+  border-radius: 0.9rem;
+  box-shadow: 0 10px 28px rgb(26 54 86 / 7%);
+}
+.login-form label {
+  display: grid;
+  gap: 0.4rem;
+  color: #284e78;
+  font-weight: 650;
+}
+.login-form input {
+  border: 1px solid #b7c7d9;
+  border-radius: 0.45rem;
+  padding: 0.65rem;
+}
+.login-form button {
+  justify-self: start;
+}
+.login-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.form-error {
+  margin: 0;
+  color: #9a2417;
+  font-weight: 650;
 }
 .status {
   display: inline-flex;
