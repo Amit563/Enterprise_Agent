@@ -122,4 +122,16 @@ test.describe.serial("business portal workflows", () => {
     );
     expect(status).toBe(401);
   });
+
+  test("employee uses the deterministic local assistant test provider", async ({ page }) => {
+    await login(page, "e2e-employee");
+    await page.getByRole("button", { name: "AI Assistant" }).click();
+    await expect(page.getByText("AVAILABLE")).toBeVisible();
+    await page.getByLabel("Ask a general question").fill("What is machine learning?");
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByText(/Mock Company AI response/)).toBeVisible();
+    await page.getByRole("button", { name: "Clear conversation" }).click();
+    await expect(page.getByText(/Company knowledge and business actions/)).toBeVisible();
+    await logout(page);
+  });
 });

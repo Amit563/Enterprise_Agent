@@ -14,6 +14,7 @@ import {
 } from "../api/business";
 import { ApiError } from "../api/client";
 import type { AuthenticatedUser } from "../api/auth";
+import { AiAssistant } from "./AiAssistant";
 
 type Page =
   | "dashboard"
@@ -26,7 +27,8 @@ type Page =
   | "approvals"
   | "users"
   | "audit"
-  | "people";
+  | "people"
+  | "assistant";
 const allowed: Record<Page, string | undefined> = {
   dashboard: undefined,
   profile: undefined,
@@ -39,6 +41,7 @@ const allowed: Record<Page, string | undefined> = {
   users: "admin.users.manage",
   audit: "audit.read",
   people: "employee.manage",
+  assistant: "ai.chat.use",
 };
 const labels: Record<Page, string> = {
   dashboard: "Dashboard",
@@ -52,6 +55,7 @@ const labels: Record<Page, string> = {
   users: "User Administration",
   audit: "Audit Log",
   people: "People & Departments",
+  assistant: "AI Assistant",
 };
 
 export function BusinessPortal({
@@ -70,6 +74,11 @@ export function BusinessPortal({
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    if (page === "assistant") {
+      setData(null);
+      setLoading(false);
+      return;
+    }
     try {
       const fetcher = {
         dashboard: business.summary,
@@ -132,6 +141,8 @@ export function BusinessPortal({
           <p className="form-error" role="alert">
             {error}
           </p>
+        ) : page === "assistant" ? (
+          <AiAssistant token={token} onUnauthorized={onUnauthorized} />
         ) : (
           <PageBody page={page} data={data} token={token} reload={load} />
         )}

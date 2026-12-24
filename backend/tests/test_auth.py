@@ -55,6 +55,17 @@ def csrf(client: TestClient) -> dict[str, str]:
     return {"X-CSRF-Token": client.cookies.get("company_ai_csrf", "")}
 
 
+def restore_refresh_cookie(client: TestClient, token: str) -> None:
+    cookies = [
+        cookie
+        for cookie in client.cookies.jar
+        if cookie.name == "company_ai_refresh" and cookie.path == "/api/v1/auth"
+    ]
+    assert len(cookies) == 1
+    cookie = cookies[0]
+    client.cookies.set(cookie.name, token, domain=cookie.domain, path=cookie.path)
+
+
 def login(client: TestClient, username: str) -> dict[str, object]:
     response = client.post("/api/v1/auth/login", json={"username": username, "password": PASSWORD})
     assert response.status_code == 200, response.text
@@ -91,7 +102,7 @@ def test_rotation_reuse_logout_and_hash_storage(auth_client: TestClient) -> None
     with auth_client.app.state.session_factory() as session:
         rows = session.scalars(select(AuthSession).where(AuthSession.user_id == user.id)).all()
         assert len(rows) == 2 and {row.session_id for row in rows} == {session_id}
-    auth_client.cookies.set("company_ai_refresh", original, path="/api/v1/auth")
+    restore_refresh_cookie(auth_client, original)
     assert auth_client.post("/api/v1/auth/refresh", headers=csrf(auth_client)).status_code == 401
     with auth_client.app.state.session_factory() as session:
         assert all(row.revoked_at is not None for row in session.scalars(select(AuthSession)))

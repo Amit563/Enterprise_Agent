@@ -70,6 +70,17 @@ def csrf(client: TestClient) -> dict[str, str]:
     return {"X-CSRF-Token": client.cookies.get("company_ai_csrf", "")}
 
 
+def restore_refresh_cookie(client: TestClient, token: str) -> None:
+    cookies = [
+        cookie
+        for cookie in client.cookies.jar
+        if cookie.name == "company_ai_refresh" and cookie.path == "/api/v1/auth"
+    ]
+    assert len(cookies) == 1
+    cookie = cookies[0]
+    client.cookies.set(cookie.name, token, domain=cookie.domain, path=cookie.path)
+
+
 @pytest.mark.parametrize(
     "mutation", ["issuer", "audience", "missing_session", "wrong_type", "expired"]
 )
@@ -178,7 +189,7 @@ def test_reuse_audit_commits_on_authentication_error(client: TestClient) -> None
     login(client, user.username)
     original = client.cookies.get("company_ai_refresh")
     assert client.post("/api/v1/auth/refresh", headers=csrf(client)).status_code == 200
-    client.cookies.set("company_ai_refresh", original, path="/api/v1/auth")
+    restore_refresh_cookie(client, original)
     assert client.post("/api/v1/auth/refresh", headers=csrf(client)).status_code == 401
     with client.app.state.session_factory() as session:
         events = session.scalars(

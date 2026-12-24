@@ -1,0 +1,1 @@
+"""Local-only LLM integration boundary for Phase 6."""

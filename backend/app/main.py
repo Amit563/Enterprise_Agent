@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.business import router as business_router
+from app.api.v1.chat import router as chat_router
 from app.api.v1.system import router as system_router
 from app.auth.dependencies import Principal, require_permission
 from app.auth.rate_limit import LoginRateLimiter
@@ -25,6 +26,7 @@ from app.core.logging import configure_logging, get_logger
 from app.db.engine import create_database
 from app.db.health import DatabaseReadinessError, verify_database_readiness
 from app.db.session import create_session_factory
+from app.llm.service import ChatService
 from app.middleware.request_id import RequestIdMiddleware
 from app.schemas.system import ApplicationInfo, ReadinessCheck, ReadinessResponse
 
@@ -63,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_attempts=active_settings.auth_max_login_attempts,
         lockout_minutes=active_settings.auth_login_lockout_minutes,
     )
+    app.state.chat_service = ChatService(active_settings)
 
     app.add_middleware(
         CORSMiddleware,
@@ -111,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(system_router, prefix=active_settings.api_prefix)
     app.include_router(auth_router, prefix=active_settings.api_prefix)
     app.include_router(business_router, prefix=active_settings.api_prefix)
+    app.include_router(chat_router, prefix=active_settings.api_prefix)
     if active_settings.app_env == "test":
 
         @app.get("/api/v1/__test__/protected")

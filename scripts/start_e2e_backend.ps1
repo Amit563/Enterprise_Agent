@@ -18,6 +18,8 @@ try {
 $env:AUTH_JWT_SECRET = [Convert]::ToBase64String($secretBytes)
 $env:AUTH_COOKIE_SECURE = "false"
 $env:CORS_ORIGINS = '["http://127.0.0.1:5174"]'
+$env:LLM_ENABLED = "true"
+$env:LLM_PROVIDER = "mock"
 $python = Join-Path $root ".venv\Scripts\python.exe"
 Push-Location (Join-Path $root "backend")
 try {

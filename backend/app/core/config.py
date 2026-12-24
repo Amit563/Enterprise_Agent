@@ -3,7 +3,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
-from urllib.parse import unquote
+from urllib.parse import unquote, urlparse
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -53,6 +53,23 @@ class Settings(BaseSettings):
     auth_cookie_name: str = "company_ai_refresh"
     auth_csrf_cookie_name: str = "company_ai_csrf"
 
+    llm_enabled: bool = False
+    llm_provider: Literal["ollama", "mock"] = "ollama"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    llm_model: str = Field(default="qwen2.5:1.5b", min_length=1, max_length=100)
+    llm_temperature: float = Field(default=0.2, ge=0, le=1)
+    llm_context_window: int = Field(default=2048, ge=256, le=8192)
+    llm_max_output_tokens: int = Field(default=256, ge=16, le=512)
+    llm_top_p: float = Field(default=0.9, gt=0, le=1)
+    llm_timeout_seconds: int = Field(default=120, ge=5, le=300)
+    llm_max_concurrent_requests: int = Field(default=1, ge=1, le=1)
+    llm_keep_alive: str = "2m"
+    llm_streaming_enabled: bool = True
+    llm_max_input_characters: int = Field(default=4000, ge=1, le=12000)
+    llm_rate_limit_requests: int = Field(default=10, ge=1, le=100)
+    llm_rate_limit_window_seconds: int = Field(default=60, ge=1, le=3600)
+    llm_test_response_delay_ms: int = Field(default=0, ge=0, le=5000)
+
     @field_validator("api_host")
     @classmethod
     def validate_loopback_host(cls, value: str) -> str:
@@ -91,6 +108,28 @@ class Settings(BaseSettings):
             raise ValueError("DATABASE_URL must identify a database file.")
         return value
 
+    @field_validator("ollama_base_url")
+    @classmethod
+    def validate_ollama_base_url(cls, value: str) -> str:
+        parsed = urlparse(value)
+        if parsed.scheme != "http" or parsed.hostname not in {
+            "127.0.0.1",
+            "localhost",
+            "::1",
+        }:
+            raise ValueError("OLLAMA_BASE_URL must be an HTTP loopback endpoint.")
+        if (
+            parsed.username
+            or parsed.password
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in {"", "/"}
+        ):
+            raise ValueError(
+                "OLLAMA_BASE_URL must not contain credentials, paths, queries, or fragments."
+            )
+        return value.rstrip("/")
+
     @model_validator(mode="after")
     def validate_authentication_settings(self) -> Settings:
         if self.auth_enabled:
@@ -100,6 +139,8 @@ class Settings(BaseSettings):
                 )
             if self.app_env == "production" and not self.auth_cookie_secure:
                 raise ValueError("AUTH_COOKIE_SECURE must be enabled in production.")
+        if self.llm_provider == "mock" and self.app_env != "test":
+            raise ValueError("LLM_PROVIDER=mock is permitted only when APP_ENV=test.")
         return self
 
     @property

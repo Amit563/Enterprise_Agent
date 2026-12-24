@@ -4,6 +4,7 @@ from enum import StrEnum
 
 
 class Permission(StrEnum):
+    AI_CHAT_USE = "ai.chat.use"
     PROFILE_READ_SELF = "employee.read.self"
     PROFILE_READ_TEAM = "employee.read.team"
     EMPLOYEE_MANAGE = "employee.manage"
@@ -28,10 +29,11 @@ class Permission(StrEnum):
     AUDIT_READ = "audit.read"
 
 
-REGISTRY_VERSION = "1.1"
+REGISTRY_VERSION = "1.2"
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "EMPLOYEE": frozenset(
         {
+            Permission.AI_CHAT_USE,
             Permission.PROFILE_READ_SELF,
             Permission.SALARY_READ_SELF,
             Permission.LEAVE_READ_SELF,
@@ -44,6 +46,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     ),
     "MANAGER": frozenset(
         {
+            Permission.AI_CHAT_USE,
             Permission.PROFILE_READ_SELF,
             Permission.SALARY_READ_SELF,
             Permission.LEAVE_READ_SELF,
@@ -59,6 +62,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     ),
     "HR": frozenset(
         {
+            Permission.AI_CHAT_USE,
             Permission.PROFILE_READ_SELF,
             Permission.SALARY_READ_SELF,
             Permission.LEAVE_READ_SELF,
@@ -75,6 +79,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     ),
     "ADMIN": frozenset(
         {
+            Permission.AI_CHAT_USE,
             Permission.PROFILE_READ_SELF,
             Permission.SALARY_READ_SELF,
             Permission.LEAVE_READ_SELF,
