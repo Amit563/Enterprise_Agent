@@ -2,12 +2,19 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $storage = Join-Path $root ".playwright\storage"
 New-Item -ItemType Directory -Force -Path $storage | Out-Null
+$databasePath = Join-Path $storage "database\e2e.db"
+Remove-Item -LiteralPath $databasePath -Force -ErrorAction SilentlyContinue
 $env:STORAGE_ROOT = $storage
-$env:DATABASE_URL = "sqlite:///" + ((Join-Path $storage "database\e2e.db") -replace "\\", "/")
+$env:DATABASE_URL = "sqlite:///" + ($databasePath -replace "\\", "/")
 $env:APP_ENV = "test"
 $env:AUTH_ENABLED = "true"
 $secretBytes = [byte[]]::new(48)
-[System.Security.Cryptography.RandomNumberGenerator]::Fill($secretBytes)
+$random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try {
+  $random.GetBytes($secretBytes)
+} finally {
+  $random.Dispose()
+}
 $env:AUTH_JWT_SECRET = [Convert]::ToBase64String($secretBytes)
 $env:AUTH_COOKIE_SECURE = "false"
 $env:CORS_ORIGINS = '["http://127.0.0.1:5174"]'

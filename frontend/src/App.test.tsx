@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as authApi from "./api/auth";
+import { business } from "./api/business";
 import App from "./App";
 
 describe("App authentication", () => {
@@ -23,6 +24,7 @@ describe("App authentication", () => {
       token_type: "bearer",
       user: { id: "u1", username: "synthetic", role_code: "HR", permissions: ["employee.manage"] },
     });
+    vi.spyOn(business, "summary").mockResolvedValue({ unread_notifications: 0 });
 
     render(<App />);
     await screen.findByRole("button", { name: "Sign in" });
@@ -30,7 +32,7 @@ describe("App authentication", () => {
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome, synthetic" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByText("HR")).toBeInTheDocument();
   });
 

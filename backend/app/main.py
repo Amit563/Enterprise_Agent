@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.v1.auth import router as auth_router
+from app.api.v1.business import router as business_router
 from app.api.v1.system import router as system_router
 from app.auth.dependencies import Principal, require_permission
 from app.auth.rate_limit import LoginRateLimiter
@@ -67,8 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         CORSMiddleware,
         allow_origins=active_settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID", "Authorization", "X-CSRF-Token"],
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID", "Authorization", "X-CSRF-Token", "Idempotency-Key"],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(RequestIdMiddleware)
@@ -109,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(system_router, prefix=active_settings.api_prefix)
     app.include_router(auth_router, prefix=active_settings.api_prefix)
+    app.include_router(business_router, prefix=active_settings.api_prefix)
     if active_settings.app_env == "test":
 
         @app.get("/api/v1/__test__/protected")

@@ -4,6 +4,7 @@ import { type AuthenticatedUser, login, logout, refresh } from "./api/auth";
 import { ApiError } from "./api/client";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
+import { BusinessPortal } from "./components/BusinessPortal";
 import { LoginForm } from "./components/LoginForm";
 
 export default function App() {
@@ -52,30 +53,14 @@ export default function App() {
           <p className="status status-loading">Restoring local session…</p>
         </main>
       ) : user ? (
-        <main className="landing" id="top">
-          <section className="hero" aria-labelledby="page-title">
-            <p className="eyebrow">Authenticated local session</p>
-            <h1 id="page-title">Welcome, {user.username}</h1>
-            <p className="hero-copy">
-              Your access token is retained only in memory. Refresh credentials remain in a secure
-              HttpOnly cookie.
-            </p>
-          </section>
-          <section className="foundation-grid" aria-label="Authenticated account details">
-            <article className="card">
-              <h2>Role</h2>
-              <p>{user.role_code}</p>
-            </article>
-            <article className="card">
-              <h2>Permissions</h2>
-              <p>{user.permissions.length} granted by the fixed, least-privilege registry.</p>
-            </article>
-            <article className="card">
-              <h2>Session</h2>
-              <p>Protected APIs verify account status, token version, and active session state.</p>
-            </article>
-          </section>
-        </main>
+        <BusinessPortal
+          token={accessToken!}
+          user={user}
+          onUnauthorized={() => {
+            setAccessToken(null);
+            setUser(null);
+          }}
+        />
       ) : (
         <main className="landing" id="top">
           <section className="hero" aria-labelledby="page-title">

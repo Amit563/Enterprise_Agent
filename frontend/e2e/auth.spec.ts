@@ -27,7 +27,7 @@ test("browser session rotates, restores, protects storage, and logs out", async 
   context,
 }) => {
   await login(page);
-  await expect(page.getByRole("heading", { name: "Welcome, e2e-employee" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   expect(
     await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length })),
   ).toEqual({ local: 0, session: 0 });
@@ -40,7 +40,7 @@ test("browser session rotates, restores, protects storage, and logs out", async 
   expect(csrf?.path).toBe("/");
   const before = refresh?.value;
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Welcome, e2e-employee" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   const after = (await context.cookies("http://127.0.0.1:8001/api/v1/auth")).find(
     (cookie) => cookie.name === "company_ai_refresh",
   )?.value;

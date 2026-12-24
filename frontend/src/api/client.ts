@@ -32,6 +32,9 @@ export async function fetchJson<T>(
       signal: controller.signal,
     });
     const requestId = response.headers.get("X-Request-ID") ?? undefined;
+    if (response.ok && response.status === 204) {
+      return undefined as T;
+    }
     const contentType = response.headers.get("content-type") ?? "";
 
     if (!contentType.includes("application/json")) {

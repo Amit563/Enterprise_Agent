@@ -1,6 +1,6 @@
 ﻿# Company AI
 
-Company AI is a localhost-only enterprise-assistant proof of concept. Phase 4 delivers authentication, role-based authorization, secure session management, security audit logging, and a browser login experience. Phase 2.1 Docker integration remains deferred; Phase 5 business APIs have not started.
+Company AI is a localhost-only enterprise-assistant proof of concept. Phase 5 adds a role-aware business portal and secured REST workflows for employee records, departments, self salary, leave, IT tickets, notifications, administration, and audit access. Phase 2.1 Docker integration remains deferred.
 
 ## Prerequisites
 
@@ -89,6 +89,13 @@ The permission registry supports `EMPLOYEE`, `MANAGER`, `HR`, and `ADMIN` under 
 - `docs/architecture/13_authentication_and_rbac.md`
 - `docs/architecture/08_database_design_and_erd.md`
 - `docs/development/19_phase_4_completion_report.md`
+- `docs/development/20_phase_5_business_application_architecture.md`
+
+## Phase 5 business portal
+
+After an authorized account signs in, the portal exposes only server-authorized navigation and data. Employee users can view their profile, own salary, leave balance/history, tickets, and notifications. Managers can view their direct team and authorized pending leave decisions. HR can manage employees/departments and approve eligible leave requests. Admin users manage accounts, audit records, and only ticket work assigned to their linked employee profile.
+
+Business writes use `Idempotency-Key`, record audit events, and keep associated notification/state updates in the same short SQLite transaction. Leave requests reserve balance while pending; approval transfers the reservation to used leave, while rejection or pending cancellation releases it.
 
 ## Known limitations
 

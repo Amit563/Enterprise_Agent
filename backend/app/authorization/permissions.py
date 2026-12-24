@@ -7,12 +7,14 @@ class Permission(StrEnum):
     PROFILE_READ_SELF = "employee.read.self"
     PROFILE_READ_TEAM = "employee.read.team"
     EMPLOYEE_MANAGE = "employee.manage"
+    DEPARTMENT_MANAGE = "department.manage"
     SALARY_READ_SELF = "salary.read.self"
     SALARY_READ_ANY = "salary.read.any"
     LEAVE_READ_SELF = "leave.read.self"
     LEAVE_APPLY_SELF = "leave.apply.self"
     LEAVE_READ_TEAM = "leave.read.team"
     LEAVE_APPROVE_TEAM = "leave.approve.team"
+    LEAVE_APPROVE_ANY = "leave.approve.any"
     TICKET_CREATE_SELF = "ticket.create.self"
     TICKET_READ_SELF = "ticket.read.self"
     TICKET_MANAGE_ASSIGNED = "ticket.manage.assigned"
@@ -26,7 +28,7 @@ class Permission(StrEnum):
     AUDIT_READ = "audit.read"
 
 
-REGISTRY_VERSION = "1.0"
+REGISTRY_VERSION = "1.1"
 ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
     "EMPLOYEE": frozenset(
         {
@@ -66,7 +68,9 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.NOTIFICATION_READ_SELF,
             Permission.DOCUMENT_READ_AUTHORIZED,
             Permission.EMPLOYEE_MANAGE,
+            Permission.DEPARTMENT_MANAGE,
             Permission.LEAVE_READ_TEAM,
+            Permission.LEAVE_APPROVE_ANY,
         }
     ),
     "ADMIN": frozenset(
@@ -84,6 +88,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[Permission]] = {
             Permission.USER_MANAGE,
             Permission.ROLE_ASSIGN,
             Permission.AUDIT_READ,
+            Permission.TICKET_MANAGE_ASSIGNED,
         }
     ),
 }
